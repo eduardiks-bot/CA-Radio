@@ -386,6 +386,9 @@ let sugg=S.get('car_sugg',{});
 let recent=S.get('car_recent',[]);
 const MOODS=[{n:'Epic CW',q:'epic battle music orchestral'},{n:'Hype',q:'aggressive hype rap workout'},{n:'Phonk',q:'aggressive phonk'},{n:'Dark Trap',q:'dark trap music'},{n:'Tekken Vibes',q:'tekken soundtrack'},{n:'Chill',q:'chill lofi hip hop'}];
 let cfg=Object.assign({clientId:'',apiKey:'',logo:'',clan:'Cursed Angels',auto:true,shuffle:false,vol:80,ovOn:false,ovTopic:'',ovHide:false,moods:MOODS},S.get('car_cfg',{}));
+if(cfg.rcOn==null)cfg.rcOn=true;
+const rcGen=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b%31]).join('');
+if(!cfg.rcCode){cfg.rcCode=rcGen();try{localStorage.setItem('car_cfg',JSON.stringify(cfg))}catch{}}
 if(!cfg.ovTopic){cfg.ovTopic='ca-radio-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,16);try{localStorage.setItem('car_cfg',JSON.stringify(cfg))}catch{}}
 const saveCfg=()=>S.set('car_cfg',cfg),saveLists=()=>S.set('car_lists',lists);
 let metaT;const saveMeta=()=>{clearTimeout(metaT);metaT=setTimeout(()=>S.set('car_meta',meta),800)};
@@ -559,7 +562,7 @@ function arm(what){
 }
 function setStatus(t){const m=$('modeT');if(m&&t)m.dataset.s=t;}
 function onState(e){
-  const st=YT.PlayerState;clearTimeout(endTimer);
+  const st=YT.PlayerState;clearTimeout(endTimer);rcStatus();
   $('playIco').innerHTML=e.data===st.PLAYING?PAUSE:PLAY;
   if(e.data===st.PLAYING){
     fails=0;lastErr='';clearTimeout(watchdog);pstat('spielt');if($('note').textContent.includes('startet nicht')||$('note').textContent.includes('Radio-Mix ließ'))note('');
@@ -631,6 +634,7 @@ function onErr(e){
   if(pl.length&&i<pl.length-1)setTimeout(()=>player.nextVideo(),400);else if(cfg.auto)startRadio();
 }
 function showNow(id){
+  rcStatus();
   $('npT').textContent=T(id);$('npA').textContent=A(id);
   $('bT').textContent=T(id);$('bA').textContent=A(id);$('bImg').src=th(id);
   $('bFav').classList.toggle('on',favs.includes(id));
@@ -682,6 +686,7 @@ function toggleFav(id){
   if(id===lastId)$('bFav').classList.toggle('on',on);
   toast(on?'♥ Zu Favoriten hinzugefügt':'Aus Favoriten entfernt',on?null:()=>{favs=[id,...favs];saveFavs();if(view==='favs')renderFavs();if(id===lastId)$('bFav').classList.add('on')});
   if(view==='favs'&&!on)renderFavs();
+  rcStatus();
 }
 let toastT;
 function toast(txt,undo){
@@ -783,6 +788,10 @@ function renderSettings(){
     <label class="chk"><input type="checkbox" id="ovHide" ${cfg.ovHide?'checked':''}> Nur bei Songwechsel 15 Sekunden einblenden</label>
     <div class="ovurl"><input type="text" id="ovUrlIn" readonly value="${esc(ovUrl())}"><button class="btn g" id="ovCopy">Kopieren</button></div>
     <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn p" id="ovTest">Test senden</button><a class="btn g" id="ovOpen" href="${esc(ovUrl())}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Overlay öffnen</a></div></section>
+  <section><h3 class="cin">Fernbedienung (Handy-Stream-Deck)</h3><p class="sub">Steuere die Musik vom Handy aus: Play/Pause, Weiter, Lautstärke, Stimmungen, ♥ und ⊘. Gib im Stream-Deck unter „Musik“ einmal diesen Code ein:</p>
+    <div style="font:900 40px/1 Cinzel,serif;letter-spacing:.3em;color:var(--bone);margin:14px 0 4px;text-shadow:0 0 18px rgba(164,60,255,.7)">${esc(cfg.rcCode)}</div>
+    <label class="chk"><input type="checkbox" id="rcOn" ${cfg.rcOn?'checked':''}> Fernbedienung erlauben</label>
+    <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn g" id="rcNew">Neuen Code erzeugen</button></div></section>
   <section><h3 class="cin">Sperrliste</h3><p class="sub">Diese Songs und Künstler werden überall übersprungen. Klick auf ✕ zum Entsperren.</p>
     ${block.artists.length?`<b style="font-size:13px;color:var(--bone2)">Künstler</b><div class="chips">${block.artists.map(a=>`<span class="chip">${esc(a)}<button data-unart="${esc(a)}" title="Entsperren">✕</button></span>`).join('')}</div>`:''}
     ${block.ids.length?`<b style="font-size:13px;color:var(--bone2);display:block;margin-top:14px">Songs</b><div class="chips">${block.ids.map(v=>`<span class="chip" data-m="${esc(v)}"><span class="t">${esc(T(v))}</span><button data-unban="${esc(v)}" title="Entsperren">✕</button></span>`).join('')}</div>`:''}
@@ -794,6 +803,8 @@ function renderSettings(){
   $('clanIn').oninput=e=>{cfg.clan=e.target.value;saveCfg();brand()};
   $('cidSave').onclick=()=>{cfg.clientId=$('cidIn').value.trim();tokenClient=null;saveCfg();if(cfg.clientId){note('');connectGoogle()}};
   needMeta(block.ids);
+  $('rcOn').onchange=e=>{cfg.rcOn=e.target.checked;saveCfg();rcListen();rcStatus()};
+  $('rcNew').onclick=()=>{cfg.rcCode=rcGen();saveCfg();rcListen();renderSettings();rcStatus()};
   $('keyIn').oninput=e=>{cfg.apiKey=e.target.value.trim();saveCfg()};
   $('moodIn').oninput=e=>{const ms=e.target.value.split('\n').map(l=>l.split('=')).filter(x=>x.length>1&&x[0].trim()&&x[1].trim()).map(x=>({n:x[0].trim(),q:x.slice(1).join('=').trim()}));if(ms.length){cfg.moods=ms;saveCfg()}};
   $('moodReset').onclick=()=>{cfg.moods=MOODS;saveCfg();renderSettings()};
@@ -856,7 +867,7 @@ function openMood(i){
 $('fMood').onsubmit=e=>{e.preventDefault();
   const m={n:$('mName').value.trim(),q:$('mQ').value.trim()};if(!m.n||!m.q)return;
   cfg.moods=cfg.moods.slice();if(mEdit<0)cfg.moods.push(m);else cfg.moods[mEdit]=m;
-  saveCfg();$('dlgMood').classList.remove('open');if(view==='home')renderHome();
+  saveCfg();rcStatus();$('dlgMood').classList.remove('open');if(view==='home')renderHome();
 };
 $('mDel').onclick=()=>{if(mEdit<0)return;cfg.moods=cfg.moods.filter((_,k)=>k!==mEdit);saveCfg();$('dlgMood').classList.remove('open');if(view==='home')renderHome()};
 document.addEventListener('submit',e=>{if(e.target.id==='fPS'){e.preventDefault();doSearch();return}if(e.target.id!=='fQ')return;e.preventDefault();const q=$('qIn').value.trim();if(q)playQuery({n:'„'+q+'“',q},e.target.querySelector('button'))});
@@ -930,7 +941,7 @@ $('bShuf').onclick=()=>{cfg.shuffle=!cfg.shuffle;saveCfg();$('bShuf').classList.
 $('autoR').onclick=()=>{cfg.auto=!cfg.auto;saveCfg();$('autoR').classList.toggle('on',cfg.auto)};
 const paintR=r=>r.style.setProperty('--p',(r.value/r.max*100)+'%');
 $('vol').value=cfg.vol;paintR($('vol'));
-$('vol').oninput=e=>{cfg.vol=+e.target.value;paintR(e.target);saveCfg();ready&&player.setVolume(cfg.vol)};
+$('vol').oninput=e=>{cfg.vol=+e.target.value;paintR(e.target);saveCfg();ready&&player.setVolume(cfg.vol);rcStatus()};
 let seeking=false;
 $('seek').oninput=e=>{seeking=true;paintR(e.target)};
 $('seek').onchange=e=>{seeking=false;if(ready){const d=player.getDuration();if(d)player.seekTo(d*e.target.value/1000,true)}};
@@ -957,6 +968,39 @@ window.onYouTubeIframeAPIReady=()=>{
     onStateChange:e=>{if(e.data===5&&scout._fin)scout._fin();if(e.data===1)try{scout.stopVideo()}catch{}},
     onError:()=>{scout._fin&&scout._fin()}}});
 };
+/* ---------- Fernbedienung (Handy-Stream-Deck) ---------- */
+var rcES=null,rcT=0;
+const rcUrl=s=>'https://ntfy.sh/ca-rc-'+cfg.rcCode+'-'+s;
+function rcStatus(){
+  if(!cfg.rcOn||!cfg.rcCode)return;clearTimeout(rcT);
+  rcT=setTimeout(()=>{
+    let st='idle';try{const s=player&&player.getPlayerState();st=s===1||s===3?'playing':s===2?'paused':'idle'}catch{}
+    const m={id:lastId||'',t:lastId?(meta[lastId]?.t||''):'',a:lastId?(meta[lastId]?.a||''):'',state:st,vol:cfg.vol,fav:!!lastId&&favs.includes(lastId),moods:cfg.moods.map(x=>x.n),mode:$('modeT').textContent,ts:Date.now()};
+    fetch(rcUrl('st'),{method:'POST',body:JSON.stringify(m)}).catch(()=>{});
+  },500);
+}
+function rcListen(){
+  if(rcES){rcES.close();rcES=null}
+  if(!cfg.rcOn||!cfg.rcCode)return;
+  const es=new EventSource(rcUrl('ctl')+'/sse');rcES=es;
+  es.onmessage=e=>{let c;try{const d=JSON.parse(e.data);if(d.event!=='message')return;c=JSON.parse(d.message)}catch{return}rcCmd(c)};
+  es.onerror=()=>{es.close();if(rcES===es){rcES=null;setTimeout(rcListen,5000)}};
+}
+function rcCmd(c){
+  switch(c&&c.cmd){
+    case 'toggle':$('bPlay').click();break;
+    case 'next':$('bNext').click();break;
+    case 'prev':$('bPrev').click();break;
+    case 'radio':$('bRadio').click();break;
+    case 'vol':{const v=Math.max(0,Math.min(100,Math.round(+c.v||0)));cfg.vol=v;$('vol').value=v;paintR($('vol'));saveCfg();if(ready)player.setVolume(v);break}
+    case 'mood':playMood(+c.i);break;
+    case 'fav':if(lastId)toggleFav(lastId);break;
+    case 'ban':if(lastId){banId=lastId;$('banSong').click()}break;
+  }
+  rcStatus();
+}
+setInterval(rcStatus,60000);
+rcListen();
 const readyT=setTimeout(()=>{if(!ready)notReady()},15000);
 const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{clearTimeout(readyT);notReady()};document.head.appendChild(s);
 }
