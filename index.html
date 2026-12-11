@@ -121,6 +121,7 @@ h2.sec button{margin-left:auto;font:600 13px Barlow,sans-serif;color:var(--vio2)
   <div id="npT">Nichts läuft</div>
   <p id="npA">Wähle eine Playlist oder einen Vorschlag</p>
   <div class="mode" id="mode"><i></i><span id="modeT">Bereit</span></div>
+  <p id="pst" style="margin:8px 0 0;font-size:12px;color:var(--mute)">YouTube-Player: lädt …</p>
   <h3 style="margin-top:26px">ALS NÄCHSTES</h3>
   <div id="queue"><p class="sub">Die Warteschlange erscheint, sobald Musik läuft.</p></div>
 </div>
@@ -530,7 +531,7 @@ async function refreshSugg(l){
 /* ---------- Abspielen ---------- */
 function setMode(m,t){mode=m;$('mode').className='mode '+(m==='radio'?'rd':m==='playlist'?'pl':'');$('modeT').textContent=t}
 function playList(l,idx=0,shuf=false){
-  if(!ready)return;current=l;usedSeeds.clear();pool=l.ids||[];
+  if(!ready){notReady();return}current=l;usedSeeds.clear();pool=l.ids||[];
   shufPending=shuf||cfg.shuffle;
   setMode('playlist','Playlist · '+l.name);
   player.loadPlaylist({list:l.id,listType:'playlist',index:shufPending&&pool.length&&!idx?Math.floor(Math.random()*pool.length):idx});
@@ -543,7 +544,7 @@ function pickSeed(){
   return c[Math.floor(Math.random()*c.length)];
 }
 function startRadio(seed,ctx){
-  if(!ready)return;if(ctx){current=ctx;pool=ctx.ids||[]}
+  if(!ready){notReady();return}if(ctx){current=ctx;pool=ctx.ids||[]}
   seed=seed||pickSeed();if(!seed)return;
   if(fails>=3){fails=0;setMode('idle','Gestoppt');note('Der Radio-Mix ließ sich mehrmals nicht starten'+(lastErr?' (YouTube-Fehler '+esc(lastErr)+')':'')+'. Starte eine Playlist oder einen Vorschlag neu.');return}
   fails++;usedSeeds.add(seed);skips=0;
@@ -561,7 +562,7 @@ function onState(e){
   const st=YT.PlayerState;clearTimeout(endTimer);
   $('playIco').innerHTML=e.data===st.PLAYING?PAUSE:PLAY;
   if(e.data===st.PLAYING){
-    fails=0;lastErr='';clearTimeout(watchdog);if($('note').textContent.includes('startet nicht')||$('note').textContent.includes('Radio-Mix ließ'))note('');
+    fails=0;lastErr='';clearTimeout(watchdog);pstat('spielt');if($('note').textContent.includes('startet nicht')||$('note').textContent.includes('Radio-Mix ließ'))note('');
     if(shufPending){shufPending=false;try{player.setShuffle(true)}catch{}}
     const d=player.getVideoData()||{},id=d.video_id;
     if(mode==='playlist'){const pl=player.getPlaylist();if(pl&&pl.length){pool=pl;if(current&&!(current.ids||[]).length){current.ids=pl;current.count=pl.length;saveLists()}}}
@@ -592,7 +593,7 @@ const ovUrl=()=>location.origin+location.pathname+'?overlay='+encodeURIComponent
 const MC=[['#5b0f9e','#16052a'],['#8a1238','#1c0610'],['#2b2f8f','#0b0c2a'],['#0f5a63','#041a1d'],['#6b3fa0','#140a24'],['#4a4a52','#0a0a0e']];
 function playMood(i,btn){const m=cfg.moods[i];if(m)playQuery(m,btn)}
 async function playQuery(m,btn){
-  if(!m||!m.q||!ready)return;
+  if(!m||!m.q)return;if(!ready){notReady();return}
   if(!canApi()){go('settings');note('Für Stimmungen brauchst du deinen YouTube-API-Schlüssel – trage ihn unten unter „YouTube-API-Schlüssel“ ein.');return}
   const orders=['relevance','viewCount','rating'],order=orders[Math.floor(Math.random()*orders.length)];
   const ck='car_mood_'+m.q+'|'+order;let c=S.get(ck,null),ids;
@@ -613,8 +614,14 @@ async function playQuery(m,btn){
   player.loadPlaylist(ids.slice(0,25),0);arm('Stimmung „'+m.n+'“');renderLib();
 }
 let errRun=0,errT=0;
+function pstat(t,bad){const el=$('pst');if(el){el.textContent='YouTube-Player: '+t;el.style.color=bad?'#ff8fb3':'var(--mute)'}}
+const ERRTXT={2:'Playlist/Song-ID ungültig oder privat',5:'Browser kann das Video nicht abspielen',100:'Video gelöscht oder privat',101:'Video darf nicht eingebettet werden',150:'Video darf nicht eingebettet werden',153:'Seite nicht über https geöffnet'};
+function notReady(){
+  note('<b>Der YouTube-Player ist in diesem Browser nicht geladen.</b> Häufigste Gründe: Ein Werbe- oder Tracking-Blocker blockiert youtube.com (unter <b>chrome://extensions</b> kurz ausschalten), die Seite wurde nicht über https geöffnet, oder die Internetverbindung blockiert YouTube. Danach die Seite mit Strg+F5 neu laden.');
+  pstat('nicht geladen',true);
+}
 function onErr(e){
-  lastErr=String(e.data);
+  lastErr=String(e.data);pstat('Fehler '+e.data+' – '+(ERRTXT[e.data]||'unbekannt'),true);
   const now=Date.now();errRun=now-errT<4000?errRun+1:1;errT=now;
   if(errRun>8){note('Viele Songs hintereinander lassen sich nicht abspielen (YouTube-Fehler '+esc(lastErr)+'). Wiedergabe gestoppt.');setMode('idle','Gestoppt');return}
   if(e.data===2){note('YouTube kennt diese Playlist nicht (Fehler 2). Ist sie privat oder gelöscht?');return}
@@ -906,7 +913,15 @@ async function doSearch(){
   if(view==='search')paintPS();
 }
 /* ---------- Player-Leiste ---------- */
-$('bPlay').onclick=()=>{if(!ready)return;player.getPlayerState()===1?player.pauseVideo():(mode==='idle'&&lists[0]?playList(lists[0]):player.playVideo())};
+$('bPlay').onclick=()=>{
+  if(!ready){notReady();return}
+  let st=-1;try{st=player.getPlayerState()}catch{}
+  if(st===1){player.pauseVideo();return}
+  const hasVid=(()=>{try{return !!(player.getVideoData()||{}).video_id}catch{return false}})();
+  if(lastErr||!hasVid||mode==='idle'){lastErr='';const l=current&&lists.includes(current)?current:lists[0];
+    if(l)playList(l);else if(favs.length)playFavs();else note('Füge zuerst links mit + eine Playlist hinzu oder klicke eine Stimmung an.');return}
+  player.playVideo();arm('Wiedergabe');
+};
 $('bNext').onclick=()=>{if(!ready)return;const pl=player.getPlaylist()||[];player.getPlaylistIndex()>=pl.length-1?startRadio():player.nextVideo()};
 $('bPrev').onclick=()=>{if(!ready)return;player.getCurrentTime()>4?player.seekTo(0,true):player.previousVideo()};
 $('bRadio').onclick=()=>ready&&lastId&&startRadio(lastId);
@@ -935,13 +950,14 @@ const sc=document.createElement('div');sc.id='scout';sc.style.cssText='position:
 window.onYouTubeIframeAPIReady=()=>{
   const vars={autoplay:1,rel:0,playsinline:1};
   if(location.protocol.startsWith('http'))vars.origin=location.origin;
-  player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:vars,events:{onReady:()=>{ready=true;player.setVolume(cfg.vol)},onStateChange:onState,onError:onErr}});
+  player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:vars,events:{onReady:()=>{ready=true;clearTimeout(readyT);pstat('bereit');try{player.unMute()}catch{};player.setVolume(cfg.vol)},onStateChange:onState,onError:onErr}});
   scout=new YT.Player('scout',{width:200,height:200,playerVars:Object.assign({},vars,{autoplay:0,mute:1}),events:{
     onReady:()=>{try{scout.mute()}catch{};setTimeout(()=>{scoutReady=true;runScout();buildSuggestions()},4000)},
     onStateChange:e=>{if(e.data===5&&scout._fin)scout._fin();if(e.data===1)try{scout.stopVideo()}catch{}},
     onError:()=>{scout._fin&&scout._fin()}}});
 };
-const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+const readyT=setTimeout(()=>{if(!ready)notReady()},15000);
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{clearTimeout(readyT);notReady()};document.head.appendChild(s);
 }
 </script>
 </body>
