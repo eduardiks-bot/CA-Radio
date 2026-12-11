@@ -203,6 +203,7 @@ let metaT;const saveMeta=()=>{clearTimeout(metaT);metaT=setTimeout(()=>S.set('ca
 
 let player,ready=false,scout,scoutReady=false;
 let mode='idle',current=null,pool=[],usedSeeds=new Set(),played=new Set(),lastId=null,skips=0,endTimer=null,shufPending=false;
+let fails=0,watchdog=null,lastErr='';
 let token=null,tokenExp=0,tokenClient=null;
 let view='home';
 
@@ -333,7 +334,7 @@ async function refreshSugg(l){
     mix.forEach(v=>{if(!own.has(v)&&!out.includes(v))out.push(v)});
   }
   sugg[l.id]={ids:out.slice(0,14),ts:Date.now()};S.set('car_sugg',sugg);
-  if(view==='home')renderHome();else if(view==='pl:'+l.id)renderPl(l);
+  clearTimeout(refreshSugg.t);refreshSugg.t=setTimeout(()=>{if(view==='home')renderHome();else if(view==='pl:'+l.id)renderPl(l)},300);
 }
 
 /* ---------- Abspielen ---------- */
@@ -343,7 +344,7 @@ function playList(l,idx=0,shuf=false){
   shufPending=shuf||cfg.shuffle;
   setMode('playlist','Playlist · '+l.name);
   player.loadPlaylist({list:l.id,listType:'playlist',index:shufPending&&pool.length&&!idx?Math.floor(Math.random()*pool.length):idx});
-  renderLib();
+  arm('Playlist „'+l.name+'“');renderLib();
 }
 function pickSeed(){
   let c=pool.filter(v=>!usedSeeds.has(v));
@@ -353,14 +354,24 @@ function pickSeed(){
 }
 function startRadio(seed,ctx){
   if(!ready)return;if(ctx){current=ctx;pool=ctx.ids||[]}
-  seed=seed||pickSeed();if(!seed)return;usedSeeds.add(seed);skips=0;
+  seed=seed||pickSeed();if(!seed)return;
+  if(fails>=3){fails=0;setMode('idle','Gestoppt');note('Der Radio-Mix ließ sich mehrmals nicht starten'+(lastErr?' (YouTube-Fehler '+esc(lastErr)+')':'')+'. Starte eine Playlist oder einen Vorschlag neu.');return}
+  fails++;usedSeeds.add(seed);skips=0;
   setMode('radio','Radio · ähnlich wie '+(current?current.name:'dieser Song'));
   player.loadPlaylist({list:'RD'+seed,listType:'playlist',index:0});
+  arm('Radio-Mix');
 }
+function arm(what){
+  clearTimeout(watchdog);setStatus('Lädt …');
+  watchdog=setTimeout(()=>{let st=-9;try{st=player.getPlayerState()}catch{}
+    if(st!==1)note('<b>'+esc(what)+' startet nicht.</b> '+(lastErr?'YouTube meldet Fehler '+esc(lastErr)+'. ':'')+'Mögliche Gründe: Playlist ist privat, Seite nicht über https geöffnet, oder Chrome blockiert Autoplay – klicke einmal direkt ins Video rechts.');},10000);
+}
+function setStatus(t){const m=$('modeT');if(m&&t)m.dataset.s=t;}
 function onState(e){
   const st=YT.PlayerState;clearTimeout(endTimer);
   $('playIco').innerHTML=e.data===st.PLAYING?PAUSE:PLAY;
   if(e.data===st.PLAYING){
+    fails=0;lastErr='';clearTimeout(watchdog);if($('note').textContent.includes('startet nicht')||$('note').textContent.includes('Radio-Mix ließ'))note('');
     if(shufPending){shufPending=false;try{player.setShuffle(true)}catch{}}
     const d=player.getVideoData()||{},id=d.video_id;
     if(mode==='playlist'){const pl=player.getPlaylist();if(pl&&pl.length){pool=pl;if(current&&!(current.ids||[]).length){current.ids=pl;current.count=pl.length;saveLists()}}}
@@ -375,7 +386,12 @@ function onState(e){
   }
   if(e.data===st.ENDED){endTimer=setTimeout(()=>{if(player.getPlayerState()===st.ENDED&&cfg.auto)startRadio()},1500)}
 }
+let errRun=0,errT=0;
 function onErr(e){
+  lastErr=String(e.data);
+  const now=Date.now();errRun=now-errT<4000?errRun+1:1;errT=now;
+  if(errRun>8){note('Viele Songs hintereinander lassen sich nicht abspielen (YouTube-Fehler '+esc(lastErr)+'). Wiedergabe gestoppt.');setMode('idle','Gestoppt');return}
+  if(e.data===2){note('YouTube kennt diese Playlist nicht (Fehler 2). Ist sie privat oder gelöscht?');return}
   if(e.data===153){note('YouTube verweigert die Wiedergabe (Fehler 153). Öffne die App über https (GitHub Pages), nicht als Datei.');return}
   const pl=player.getPlaylist()||[],i=player.getPlaylistIndex();
   if(pl.length&&i<pl.length-1)setTimeout(()=>player.nextVideo(),400);else if(cfg.auto)startRadio();
@@ -537,8 +553,8 @@ window.onYouTubeIframeAPIReady=()=>{
   if(location.protocol.startsWith('http'))vars.origin=location.origin;
   player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:vars,events:{onReady:()=>{ready=true;player.setVolume(cfg.vol)},onStateChange:onState,onError:onErr}});
   scout=new YT.Player('scout',{width:200,height:200,playerVars:Object.assign({},vars,{autoplay:0,mute:1}),events:{
-    onReady:()=>{scoutReady=true;try{scout.mute()}catch{};runScout();buildSuggestions()},
-    onStateChange:e=>{if(e.data===5&&scout._fin)scout._fin();if(e.data===1)try{scout.pauseVideo()}catch{}},
+    onReady:()=>{try{scout.mute()}catch{};setTimeout(()=>{scoutReady=true;runScout();buildSuggestions()},4000)},
+    onStateChange:e=>{if(e.data===5&&scout._fin)scout._fin();if(e.data===1)try{scout.stopVideo()}catch{}},
     onError:()=>{scout._fin&&scout._fin()}}});
 };
 const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
