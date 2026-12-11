@@ -113,13 +113,15 @@ h2.sec button{margin-left:auto;font:600 13px Barlow,sans-serif;color:var(--vio2)
 .q div{flex:1}.q b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q small{color:var(--mute);font-size:12px}
 </style>
 <aside id="np">
-  <h3>LÄUFT GERADE</h3>
-  <div class="vid"><div id="yt"></div></div>
+  <div class="npv"><h3>LÄUFT GERADE</h3>
+  <div class="vid"><div id="yt"></div></div></div>
+  <div class="npi">
   <div id="npT">Nichts läuft</div>
   <p id="npA">Wähle eine Playlist oder einen Vorschlag</p>
   <div class="mode" id="mode"><i></i><span id="modeT">Bereit</span></div>
   <h3 style="margin-top:26px">ALS NÄCHSTES</h3>
   <div id="queue"><p class="sub">Die Warteschlange erscheint, sobald Musik läuft.</p></div>
+</div>
 </aside>
 
 <style>
@@ -181,6 +183,13 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:14
   <label class="f" for="aUrl">Link</label><input type="url" id="aUrl" required placeholder="https://music.youtube.com/playlist?list=…">
   <label class="f" for="aName">Name</label><input type="text" id="aName" required placeholder="z. B. Deutschrap">
   <div class="acts"><button type="button" class="btn g" data-close>Abbrechen</button><button class="btn p">Hinzufügen</button></div>
+</form></div>
+<div class="dlg" id="dlgMood"><form class="box" id="fMood">
+  <h2 class="cin" id="mTitle">Stimmung</h2>
+  <p class="sub">Der Suchbegriff wird auf YouTube gesucht. Englisch liefert meist mehr Treffer.</p>
+  <label class="f" for="mName">Name des Knopfs</label><input type="text" id="mName" required placeholder="z. B. Boss Fight">
+  <label class="f" for="mQ">Suchbegriff</label><input type="text" id="mQ" required placeholder="z. B. epic boss battle music">
+  <div class="acts"><button type="button" class="btn g" id="mDel" style="margin-right:auto">Löschen</button><button type="button" class="btn g" data-close>Abbrechen</button><button class="btn p">Speichern</button></div>
 </form></div>
 
 <style>
@@ -251,6 +260,60 @@ html.ov body{display:block;height:100vh}html.ov body::before{display:none}
 .ovurl{display:flex;gap:8px;margin-top:10px}.ovurl input{flex:1}
 .set textarea{width:100%;min-height:150px;background:#0c0915;border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--ink);font:15px/1.6 Barlow,sans-serif;margin-top:8px}
 .chk{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+/* ---- Clan-Look überall ---- */
+body::before{inset:-12px;background:linear-gradient(rgba(5,3,10,.6),rgba(5,3,10,.8)),var(--art) center/cover no-repeat;filter:blur(3px) saturate(1.15)}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:50vh;z-index:-1;pointer-events:none;background:radial-gradient(55% 100% at 18% 100%,rgba(164,60,255,.3),transparent 70%),radial-gradient(45% 90% at 88% 100%,rgba(190,70,255,.24),transparent 70%);animation:fog 14s ease-in-out infinite alternate}
+@keyframes fog{to{opacity:.55;transform:translateX(3%)}}
+html.ov body::after{display:none}
+#side{background:linear-gradient(90deg,rgba(6,3,11,.86),rgba(6,3,11,.62)),var(--art) 9% 50%/auto 100% no-repeat;backdrop-filter:none;box-shadow:inset -1px 0 0 rgba(164,60,255,.45),inset -18px 0 30px -20px rgba(164,60,255,.5)}
+#np{background:linear-gradient(270deg,rgba(6,3,11,.86),rgba(6,3,11,.62)),var(--art) 91% 50%/auto 100% no-repeat;backdrop-filter:none;box-shadow:inset 1px 0 0 rgba(164,60,255,.45),inset 18px 0 30px -20px rgba(164,60,255,.5)}
+#bar{background:linear-gradient(rgba(7,4,12,.84),rgba(7,4,12,.93)),var(--art) center 92%/cover no-repeat;backdrop-filter:none}
+#bar::before{height:2px;background:linear-gradient(90deg,transparent,#a43cff 20%,#ddd1b8 50%,#a43cff 80%,transparent);box-shadow:0 0 14px #a43cff}
+.li{background:rgba(10,5,18,.35)}.li:hover{background:rgba(70,30,110,.45)}
+.card{box-shadow:inset 0 0 0 1px rgba(221,209,184,.14);backdrop-filter:blur(2px)}
+.card:hover{box-shadow:inset 0 0 0 1px rgba(164,60,255,.7),0 0 0 0 transparent}
+.tr{background:rgba(10,5,18,.35);margin-bottom:4px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);border-radius:0}
+h2.sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(221,209,184,.35),transparent);align-self:center;order:2}
+h2.sec>button{order:3}
+.q{background:rgba(10,5,18,.4);margin-bottom:6px}
+#np h3::after{content:"";display:block;height:1px;margin-top:8px;background:linear-gradient(90deg,#a43cff,transparent)}
+.mode{background:rgba(20,10,34,.8);box-shadow:inset 0 0 0 1px var(--line)}
+.set section{background:rgba(16,8,28,.78)}
+.moodw{position:relative}
+.moodw .mood{width:100%;height:100%}
+.medit{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:14px;opacity:0;transition:opacity .2s}
+.moodw:hover .medit,.medit:focus-visible{opacity:1}
+.madd{min-height:96px;clip-path:var(--cut);border:0;background:rgba(14,7,24,.6);box-shadow:inset 0 0 0 1px rgba(221,209,184,.25);color:var(--bone);font:700 15px Cinzel,serif}
+.madd:hover{background:rgba(70,30,110,.5)}
+.qform{display:flex;gap:10px;margin-top:14px;max-width:620px}
+.qform input{flex:1;background:rgba(10,5,18,.75);border:1px solid var(--line);color:var(--ink);padding:12px 14px;font:inherit;font-size:16px;clip-path:var(--cut)}
+.qform input:focus{outline:none;box-shadow:inset 0 0 0 1px var(--vio2)}
+/* ---- Hochformat (z. B. 15,6" Monitor gedreht) ---- */
+@media (orientation:portrait) and (max-width:1400px){
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) 92px}
+  #side{grid-row:1;grid-column:1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px 10px;overflow:visible;background:linear-gradient(rgba(6,3,11,.72),rgba(6,3,11,.86)),var(--art) center 20%/cover no-repeat;box-shadow:inset 0 -1px 0 rgba(164,60,255,.5)}
+  .brand{padding:0}.emb{width:50px;height:50px}
+  .nav{display:flex;gap:6px}.nav button{width:auto;padding:9px 14px}
+  .gbtn{order:4;width:auto;margin:0 0 0 auto;padding:9px 14px}
+  .libh{order:5;margin:0}.libh span{display:none}
+  #lib{order:6;flex:1 1 100%;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;margin:0;padding:2px 0 6px}
+  .li{flex:none;width:210px}
+  #np{grid-row:2;grid-column:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding:14px 16px;background:linear-gradient(rgba(6,3,11,.7),rgba(6,3,11,.85)),var(--art) center 62%/cover no-repeat;box-shadow:inset 0 -1px 0 rgba(164,60,255,.5);overflow:hidden}
+  #np h3{margin-bottom:8px}
+  .npi{max-height:min(34vw,330px);overflow-y:auto;padding-right:4px}
+  #npT{margin-top:0;font-size:22px}
+  .npi h3{margin-top:16px!important}
+  #main{grid-row:3;grid-column:1}
+  #bar{grid-row:4;grid-column:1;padding:0 14px;gap:10px}
+  .bright input{max-width:90px}
+  .hero{min-height:380px}
+  .hero::before{width:82%;right:-8%}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+}
+@media (orientation:portrait) and (max-width:900px){
+  .radioSw{padding:6px 8px;font-size:0}.radioSw::first-letter{font-size:15px}
+  .bnow small{display:none}
+}
 </style>
 <script>
 app:{
@@ -494,8 +557,9 @@ function pushNow(state,test){
 const ovUrl=()=>location.origin+location.pathname+'?overlay='+encodeURIComponent(cfg.ovTopic)+(cfg.ovHide?'&hide=15':'');
 /* ---------- Stimmungen ---------- */
 const MC=[['#5b0f9e','#16052a'],['#8a1238','#1c0610'],['#2b2f8f','#0b0c2a'],['#0f5a63','#041a1d'],['#6b3fa0','#140a24'],['#4a4a52','#0a0a0e']];
-async function playMood(i,btn){
-  const m=cfg.moods[i];if(!m||!ready)return;
+function playMood(i,btn){const m=cfg.moods[i];if(m)playQuery(m,btn)}
+async function playQuery(m,btn){
+  if(!m||!m.q||!ready)return;
   if(!canApi()){go('settings');note('Für Stimmungen brauchst du deinen YouTube-API-Schlüssel – trage ihn unten unter „YouTube-API-Schlüssel“ ein.');return}
   const orders=['relevance','viewCount','rating'],order=orders[Math.floor(Math.random()*orders.length)];
   const ck='car_mood_'+m.q+'|'+order;let c=S.get(ck,null),ids;
@@ -511,7 +575,7 @@ async function playMood(i,btn){
   ids=ids.filter(v=>!played.has(v));if(ids.length<5)ids=(S.get(ck,{ids:[]}).ids||[]).slice();
   if(!ids.length)return;
   for(let k=ids.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[ids[k],ids[j]]=[ids[j],ids[k]]}
-  current={id:'mood:'+i,name:m.n,ids};pool=ids.slice();usedSeeds.clear();skips=0;fails=0;
+  current={id:'mood:'+m.n,name:m.n,ids};pool=ids.slice();usedSeeds.clear();skips=0;fails=0;
   setMode('radio','Stimmung · '+m.n);
   player.loadPlaylist(ids.slice(0,25),0);arm('Stimmung „'+m.n+'“');renderLib();
 }
@@ -561,7 +625,8 @@ function renderHome(){
     <h1 class="cin">${greet()}, Angel</h1><p>Deine Playlists, und wenn sie zu Ende sind, läuft passende Musik weiter.</p>
     ${lists.length?`<div class="tiles">${tiles}</div>`:`<div class="empty" style="position:relative">Noch keine Playlists. Klicke links auf <b>„Playlists aus YouTube laden“</b> oder auf <b>+</b>, um einen Playlist-Link einzufügen.</div>`}</div>
     <h2 class="sec cin" style="margin-top:30px">Stimmung</h2><p class="sub">Ein Klick – passende Musik von ganz YouTube, nicht nur aus deinen Playlists. Danach läuft ähnliche Musik weiter.</p>
-    <div class="moods">${cfg.moods.map((m,i)=>`<button class="mood" data-mood="${i}" style="--c1:${MC[i%MC.length][0]};--c2:${MC[i%MC.length][1]}"><b>${esc(m.n)}</b><small>${esc(m.q)}</small></button>`).join('')}</div>
+    <div class="moods">${cfg.moods.map((m,i)=>`<div class="moodw"><button class="mood" data-mood="${i}" style="--c1:${MC[i%MC.length][0]};--c2:${MC[i%MC.length][1]}"><b>${esc(m.n)}</b><small>${esc(m.q)}</small></button><button class="medit" data-medit="${i}" title="Bearbeiten">✎</button></div>`).join('')}<button class="madd" data-madd="1">+ Eigene Stimmung</button></div>
+    <form class="qform" id="fQ"><input type="text" id="qIn" placeholder="Oder frei suchen, z. B. anime fight music" aria-label="Freie Suche"><button class="btn p">Abspielen</button></form>
     <div id="recentBox"></div>
     ${lists.length?`<h2 class="sec cin" style="margin-top:38px">Für dich</h2><p class="sub">Passende Songs, die noch nicht in deinen Playlists sind. Ein Klick startet ein Radio ab diesem Song.</p>${rows}`:''}`;
   renderRecent();
@@ -653,6 +718,8 @@ document.addEventListener('click',e=>{
   else if(d.shuf){const l=L(d.shuf);if(l)playList(l,0,true)}
   else if(d.rad){const l=L(d.rad);if(l){current=l;pool=l.ids||[];startRadio()}}
   else if(d.tr){const l=L(view.slice(3));if(l)playList(l,+d.tr)}
+  else if(d.medit)openMood(+d.medit);
+  else if(d.madd)openMood(-1);
   else if(d.mood)playMood(+d.mood,t);
   else if(d.sg)startRadio(d.sg,d.ctx?L(d.ctx):null);
   else if(d.re){const l=L(d.re);if(l){sugg[l.id]=null;view==='home'?renderHome():renderPl(l);refreshSugg(l)}}
@@ -672,6 +739,20 @@ $('fAdd').onsubmit=e=>{e.preventDefault();
 };
 $('aUrl').oninput=e=>e.target.setCustomValidity('');
 
+let mEdit=-1;
+function openMood(i){
+  mEdit=i;const m=cfg.moods[i]||{n:'',q:''};
+  $('mTitle').textContent=i<0?'Neue Stimmung':'Stimmung bearbeiten';
+  $('mName').value=m.n;$('mQ').value=m.q;$('mDel').style.visibility=i<0?'hidden':'visible';
+  $('dlgMood').classList.add('open');$('mName').focus();
+}
+$('fMood').onsubmit=e=>{e.preventDefault();
+  const m={n:$('mName').value.trim(),q:$('mQ').value.trim()};if(!m.n||!m.q)return;
+  cfg.moods=cfg.moods.slice();if(mEdit<0)cfg.moods.push(m);else cfg.moods[mEdit]=m;
+  saveCfg();$('dlgMood').classList.remove('open');if(view==='home')renderHome();
+};
+$('mDel').onclick=()=>{if(mEdit<0)return;cfg.moods=cfg.moods.filter((_,k)=>k!==mEdit);saveCfg();$('dlgMood').classList.remove('open');if(view==='home')renderHome()};
+document.addEventListener('submit',e=>{if(e.target.id!=='fQ')return;e.preventDefault();const q=$('qIn').value.trim();if(q)playQuery({n:'„'+q+'“',q},e.target.querySelector('button'))});
 /* ---------- Player-Leiste ---------- */
 $('bPlay').onclick=()=>{if(!ready)return;player.getPlayerState()===1?player.pauseVideo():(mode==='idle'&&lists[0]?playList(lists[0]):player.playVideo())};
 $('bNext').onclick=()=>{if(!ready)return;const pl=player.getPlaylist()||[];player.getPlaylistIndex()>=pl.length-1?startRadio():player.nextVideo()};
@@ -687,6 +768,7 @@ $('seek').oninput=e=>{seeking=true;paintR(e.target)};
 $('seek').onchange=e=>{seeking=false;if(ready){const d=player.getDuration();if(d)player.seekTo(d*e.target.value/1000,true)}};
 setInterval(()=>{if(!ready||seeking)return;try{const c=player.getCurrentTime(),d=player.getDuration();$('tCur').textContent=fmt(c);$('tDur').textContent=fmt(d);$('seek').value=d?c/d*1000:0;paintR($('seek'))}catch{}},500);
 document.addEventListener('keydown',e=>{
+  if(e.code==='Escape'){document.querySelectorAll('.dlg.open').forEach(d=>d.classList.remove('open'));return}
   if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();$('bPlay').click()}
   if(e.ctrlKey&&e.code==='ArrowRight')$('bNext').click();
