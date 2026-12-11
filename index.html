@@ -53,6 +53,7 @@ img{display:block}
   </div>
   <div class="nav">
     <button data-go="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>Start</button>
+    <button data-go="search"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>Suchen</button>
     <button data-go="favs"><svg viewBox="0 0 24 24"  fill="currentColor"><path d="M12 21 10.6 19.7C5.4 15 2 12 2 8.3 2 5.3 4.3 3 7.3 3c1.7 0 3.4.8 4.7 2.1C13.3 3.8 15 3 16.7 3 19.7 3 22 5.3 22 8.3c0 3.7-3.4 6.7-8.6 11.4z"/></svg>Favoriten</button>
     <button data-go="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.7a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.7a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Einstellungen</button>
   </div>
@@ -374,6 +375,8 @@ if(OV){
   break app;
 }
 let lists=S.get('car_lists',[]);
+let temp={},psState={q:'',order:'relevance',res:null};
+const findList=id=>lists.find(l=>l.id===id)||temp[id];
 let favs=S.get('car_favs',[]),block=Object.assign({ids:[],artists:[]},S.get('car_block',{}));
 const saveFavs=()=>S.set('car_favs',favs),saveBlock=()=>S.set('car_block',block);
 const isBlocked=(id,author)=>{if(!id)return false;if(block.ids.includes(id))return true;const a=String(author||(meta[id]&&meta[id].a)||'').toLowerCase().trim();return !!a&&block.artists.some(x=>x.toLowerCase()===a)};
@@ -637,7 +640,8 @@ $('queue').addEventListener('click',e=>{const q=e.target.closest('.q');if(q)play
 function go(v){view=v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));render();$('main').scrollTop=0}
 function render(){renderLib();
   if(view==='home')renderHome();else if(view==='settings')renderSettings();else if(view==='favs')renderFavs();
-  else{const l=lists.find(x=>'pl:'+x.id===view);l?renderPl(l):go('home')}}
+  else if(view==='search')renderSearch();
+  else{const l=findList(view.slice(3));l?renderPl(l):go('home')}}
 const cover=l=>l.cover?`<img alt="" loading="lazy" src="${esc(l.cover)}">`:'<div class="ph"></div>';
 const HEART='<svg viewBox="0 0 24 24" width="18" fill="currentColor"><path d="M12 21 10.6 19.7C5.4 15 2 12 2 8.3 2 5.3 4.3 3 7.3 3c1.7 0 3.4.8 4.7 2.1C13.3 3.8 15 3 16.7 3 19.7 3 22 5.3 22 8.3c0 3.7-3.4 6.7-8.6 11.4z"/></svg>',HEART_BIG='<svg viewBox="0 0 24 24" width="72" fill="currentColor"><path d="M12 21 10.6 19.7C5.4 15 2 12 2 8.3 2 5.3 4.3 3 7.3 3c1.7 0 3.4.8 4.7 2.1C13.3 3.8 15 3 16.7 3 19.7 3 22 5.3 22 8.3c0 3.7-3.4 6.7-8.6 11.4z"/></svg>';
 const PP='<svg viewBox="0 0 24 24" width="20" fill="#fff"><path d="M8 5v14l11-7z"/></svg>';
@@ -737,13 +741,13 @@ function renderPl(l){
     @media(max-width:900px){.ph2{flex-direction:column;align-items:flex-start}}
   </style>
   <div class="ph2"><div class="cv">${l.cover?`<img alt="" src="${esc(l.cover)}">`:''}</div>
-    <div><small style="color:var(--mute);font-weight:700">PLAYLIST</small><h1 class="cin">${esc(l.name)}</h1><span class="sub">${ids.length||l.count||0} Songs · ${l.src==='google'?'aus deinem YouTube-Konto':'per Link hinzugefügt'}</span></div></div>
+    <div><small style="color:var(--mute);font-weight:700">PLAYLIST</small><h1 class="cin">${esc(l.name)}</h1><span class="sub">${ids.length||l.count||0} Songs · ${l.temp?'von '+esc(l.ch||'YouTube')+' · aus der Suche':l.src==='google'?'aus deinem YouTube-Konto':l.ch?'von '+esc(l.ch):'per Link hinzugefügt'}</span></div></div>
   <div class="acts2">
     <button class="playL" data-play="${esc(l.id)}" title="Abspielen">${PP.replace('width="20"','width="26"')}</button>
     <button class="btn g" data-shuf="${esc(l.id)}">🔀 Zufällig</button>
     <button class="btn g" data-rad="${esc(l.id)}">⚡ Radio zu dieser Playlist</button>
     <button class="btn g" data-reload="${esc(l.id)}">Aktualisieren</button>
-    <button class="btn g" data-del="${esc(l.id)}" style="margin-left:auto">Entfernen</button>
+    ${l.temp?`<button class="btn p" data-save="${esc(l.id)}" style="margin-left:auto">+ In meine Playlists</button>`:`<button class="btn g" data-del="${esc(l.id)}" style="margin-left:auto">Entfernen</button>`}
   </div>
   <div id="tracks">${ids.length?ids.map((v,i)=>`<button class="tr${v===lastId?' on':''}" data-tr="${i}" data-m="${esc(v)}"><span class="n">${i+1}</span><img alt="" loading="lazy" src="${th(v)}"><div><span class="t">${esc(T(v))}</span><span class="a">${esc(A(v))}</span></div></button>`).join(''):'<div class="skel" style="width:100%;height:120px"></div>'}</div>
   <h2 class="sec cin">Passt zu „${esc(l.name)}“<button data-re="${esc(l.id)}">Neu mischen</button></h2>
@@ -797,9 +801,11 @@ function renderSettings(){
 /* ---------- Klicks ---------- */
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-  const L=id=>lists.find(l=>l.id===id);
+  const L=findList;
   if(d.go)go(d.go);
   else if(d.pl)go('pl:'+d.pl);
+  else if(d.save){const l=temp[d.save];if(l){delete l.temp;delete temp[l.id];if(!lists.find(x=>x.id===l.id))lists.push(l);saveLists();toast('„'+l.name+'“ zu deinen Playlists hinzugefügt');render()}}
+  else if(d.pst){$('psIn').value=d.pst;doSearch()}
   else if(d.play){const l=L(d.play);if(l)playList(l)}
   else if(d.shuf){const l=L(d.shuf);if(l)playList(l,0,true)}
   else if(d.rad){const l=L(d.rad);if(l){current=l;pool=l.ids||[];startRadio()}}
@@ -845,7 +851,60 @@ $('fMood').onsubmit=e=>{e.preventDefault();
   saveCfg();$('dlgMood').classList.remove('open');if(view==='home')renderHome();
 };
 $('mDel').onclick=()=>{if(mEdit<0)return;cfg.moods=cfg.moods.filter((_,k)=>k!==mEdit);saveCfg();$('dlgMood').classList.remove('open');if(view==='home')renderHome()};
-document.addEventListener('submit',e=>{if(e.target.id!=='fQ')return;e.preventDefault();const q=$('qIn').value.trim();if(q)playQuery({n:'„'+q+'“',q},e.target.querySelector('button'))});
+document.addEventListener('submit',e=>{if(e.target.id==='fPS'){e.preventDefault();doSearch();return}if(e.target.id!=='fQ')return;e.preventDefault();const q=$('qIn').value.trim();if(q)playQuery({n:'„'+q+'“',q},e.target.querySelector('button'))});
+
+/* ---------- Playlist-Suche ---------- */
+const dec=s=>{const t=document.createElement('textarea');t.innerHTML=s||'';return t.value};
+const PS_TIPS=['Deutschrap 2026','Englisch Rap Hits','Epic battle music','Tekken soundtrack','Phonk','Gym motivation','Trap Nation','Anime fight music'];
+function renderSearch(){
+  $('view').innerHTML=`<style>
+    .psh{margin:0 -28px;padding:46px 28px 24px;background:linear-gradient(180deg,rgba(5,3,10,.3),#07040c),var(--art) center 30%/cover}
+    .psh h1{color:var(--bone);font-size:clamp(30px,4vw,48px);margin:0 0 6px;text-shadow:0 2px 18px #000}
+    .psf{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;max-width:760px}
+    .psf input{flex:1 1 320px;background:rgba(10,5,18,.8);border:1px solid var(--line);color:var(--ink);padding:14px 16px;font:inherit;font-size:17px;clip-path:var(--cut)}
+    .psf input:focus{outline:none;box-shadow:inset 0 0 0 1px var(--vio2)}
+    .psf select{background:rgba(10,5,18,.8);color:var(--ink);border:1px solid var(--line);padding:0 12px;font:inherit;min-height:48px}
+    .tips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .tips button{padding:7px 14px;background:rgba(40,20,66,.7);clip-path:var(--cut);font-size:14px;color:var(--bone)}
+    .tips button:hover{background:var(--vio)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;margin-top:22px}
+    .grid .cw .card{width:100%}
+    .grid .card .im{aspect-ratio:16/10}
+    .saved{position:absolute;top:16px;right:16px;padding:4px 10px;font-size:12px;font-weight:700;background:rgba(5,3,10,.75);color:var(--vio2);clip-path:var(--cut)}
+  </style>
+  <div class="psh"><h1 class="cin">Playlists suchen</h1><p class="sub" style="color:#cfc4e4">Finde Playlists auf ganz YouTube – reinhören, durchstöbern oder in deine Playlists übernehmen.</p>
+    <form class="psf" id="fPS"><input type="text" id="psIn" placeholder="z. B. Deutschrap Klassiker" value="${esc(psState.q)}" aria-label="Playlist suchen">
+      <select id="psOrd" aria-label="Sortierung"><option value="relevance">Passendste</option><option value="viewCount">Beliebteste</option><option value="date">Neueste</option></select>
+      <button class="btn p">Suchen</button></form>
+    <div class="tips">${PS_TIPS.map(t=>`<button data-pst="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+  <div id="psRes"></div>`;
+  $('psOrd').value=psState.order;
+  if(psState.res)paintPS();
+}
+function paintPS(){
+  const r=psState.res,box=$('psRes');if(!box)return;
+  if(!r.length){box.innerHTML='<div class="empty" style="margin-top:22px">Keine Playlists gefunden. Versuch einen anderen Suchbegriff.</div>';return}
+  box.innerHTML=`<h2 class="sec cin">${r.length} Playlists für „${esc(psState.q)}“</h2><div class="grid">${r.map(l=>{const saved=lists.some(x=>x.id===l.id);return `<div class="cw"><button class="card" data-pl="${esc(l.id)}"><div class="im"><img alt="" loading="lazy" src="${esc(l.cover)}"></div><div class="t">${esc(l.name)}</div><div class="a">${esc(l.ch)}${l.count?' · '+l.count+' Songs':''}</div></button>
+    ${saved?'<span class="saved">✓ Gespeichert</span>':''}<div class="cacts" style="justify-content:flex-start;gap:8px"><button data-play="${esc(l.id)}" title="Abspielen">${PP.replace('width="20"','width="16"')}</button>${saved?'':`<button data-save="${esc(l.id)}" title="In meine Playlists" style="font-size:20px;font-weight:700">+</button>`}</div></div>`}).join('')}</div>`;
+}
+async function doSearch(){
+  const q=$('psIn').value.trim(),order=$('psOrd').value;if(!q)return;
+  if(!canApi()){go('settings');note('Für die Playlist-Suche brauchst du deinen YouTube-API-Schlüssel – trage ihn unter „YouTube-API-Schlüssel“ ein.');return}
+  psState.q=q;psState.order=order;
+  const ck='car_ps_'+order+'|'+q.toLowerCase();let c=S.get(ck,null);
+  if(c&&Date.now()-c.ts<24*3600e3)psState.res=c.res;
+  else{
+    $('psRes').innerHTML='<div class="grid">'+'<div class="skel" style="width:100%"></div>'.repeat(8)+'</div>';
+    try{
+      const r=await api('search',{part:'snippet',type:'playlist',maxResults:24,order,q});
+      const res=(r.items||[]).filter(it=>it.id&&it.id.playlistId).map(it=>({id:it.id.playlistId,name:dec(it.snippet.title),ch:dec(it.snippet.channelTitle),cover:(it.snippet.thumbnails.medium||it.snippet.thumbnails.high||it.snippet.thumbnails.default||{}).url||'',count:0}));
+      if(res.length){try{const d=await api('playlists',{part:'contentDetails',id:res.map(x=>x.id).join(','),maxResults:50});const m={};(d.items||[]).forEach(x=>m[x.id]=x.contentDetails.itemCount);res.forEach(x=>x.count=m[x.id]||0)}catch{}}
+      psState.res=res.filter(x=>x.count!==1);S.set(ck,{res:psState.res,ts:Date.now()});
+    }catch(e){$('psRes').innerHTML='';note('Suche fehlgeschlagen ('+esc(e.message)+'). Prüfe den API-Schlüssel.');return}
+  }
+  psState.res.forEach(x=>{if(!lists.some(l=>l.id===x.id))temp[x.id]=Object.assign({src:'link',ids:[],temp:true},temp[x.id]||{},x)});
+  if(view==='search')paintPS();
+}
 /* ---------- Player-Leiste ---------- */
 $('bPlay').onclick=()=>{if(!ready)return;player.getPlayerState()===1?player.pauseVideo():(mode==='idle'&&lists[0]?playList(lists[0]):player.playVideo())};
 $('bNext').onclick=()=>{if(!ready)return;const pl=player.getPlaylist()||[];player.getPlaylistIndex()>=pl.length-1?startRadio():player.nextVideo()};
