@@ -367,7 +367,7 @@ if(OV){
     c.classList.remove('paused');
     const key=m.id||m.t;
     if(c.dataset.k!==key){c.dataset.k=key;$('ovImg').src=m.id?th(m.id):EMB;$('ovT').textContent=m.t||'';$('ovA').textContent=m.a||'';c.classList.remove('in');void c.offsetWidth;c.classList.add('in')}
-    c.classList.add('on');clearTimeout(ht);if(hide)ht=setTimeout(()=>c.classList.remove('on'),hide*1000);
+    c.classList.add('on');clearTimeout(ht);const hs=m.hide!=null?+m.hide:hide;if(hs)ht=setTimeout(()=>c.classList.remove('on'),hs*1000);
   };
   const base='https://ntfy.sh/'+encodeURIComponent(OV);
   fetch(base+'/json?poll=1&since=12h').then(r=>r.text()).then(tx=>{const ls=tx.trim().split('\n').map(parse).filter(x=>x&&x.event==='message');if(ls.length)show(parse(ls[ls.length-1].message))}).catch(()=>{});
@@ -586,6 +586,7 @@ function pushNow(state,test){
   const m=test?{id:lastId||'',t:lastId?T(lastId):'Cursed Angels Radio',a:lastId?A(lastId):'Overlay funktioniert ✓',state:'playing'}
     :{id:lastId,t:meta[lastId]?.t||'',a:meta[lastId]?.a||'',state};
   if(!m.id&&!test)return;
+  m.hide=cfg.ovHide?15:0;
   fetch('https://ntfy.sh/'+encodeURIComponent(cfg.ovTopic),{method:'POST',body:JSON.stringify(m)}).catch(()=>{});
 }
 const ovUrl=()=>location.origin+location.pathname+'?overlay='+encodeURIComponent(cfg.ovTopic)+(cfg.ovHide?'&hide=15':'');
