@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cursed Angels Radio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: düster, edel, Clan-Stolz | IDEA: Clan-Jukebox im Cursed-Angels-Look | COLOUR: Schwarz + Violett-Glühen, Blitz-Akzent | TYPE: Cinzel (Wappen) + Barlow (UI) | LAYOUT: Sidebar · Inhalt · Now Playing · Player-Leiste */
+:root{--bg:#07050c;--side:#0d0a15;--card:#141020;--card2:#1b1529;--line:#2a2040;--ink:#f4effc;--mute:#a495c2;--vio:#9b4dff;--vio2:#c98bff;--deep:#3a1670;--glow:0 0 28px rgba(155,77,255,.45)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:270px minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr) 92px;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--vio2);outline-offset:2px}
+img{display:block}
+.cin{font-family:Cinzel,serif;letter-spacing:.5px}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2c2142;border-radius:9px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#side{grid-row:1/3;background:linear-gradient(180deg,#120b20,var(--side) 40%);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px 100px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 6px 18px}
+.emb{width:54px;height:54px;flex:none;filter:drop-shadow(0 0 10px rgba(155,77,255,.6))}
+.emb img{width:100%;height:100%;object-fit:contain}
+.brand b{display:block;font-size:17px;line-height:1.1}
+.brand small{color:var(--vio2);font-weight:600;font-size:12px;letter-spacing:1px}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:12px;font-weight:600;color:var(--mute)}
+.nav button:hover{color:var(--ink);background:#1a1428}
+.nav button.on{color:var(--ink);background:linear-gradient(90deg,rgba(155,77,255,.25),transparent)}
+.nav svg{width:20px;height:20px}
+.libh{display:flex;align-items:center;justify-content:space-between;margin:18px 6px 8px;color:var(--mute);font-size:13px;font-weight:700}
+.libh button{width:32px;height:32px;border-radius:50%;background:#1d1630;font-size:20px;line-height:1}
+.libh button:hover{background:var(--vio)}
+#lib{flex:1;overflow-y:auto;margin:0 -6px;padding:0 6px}
+.li{display:flex;align-items:center;gap:10px;width:100%;padding:7px;border-radius:10px;text-align:left}
+.li:hover{background:#1a1428}.li.on{background:#21183a}
+.li img,.li .ph{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none;background:var(--deep)}
+.li span{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li small{color:var(--mute);font-size:12px}
+.gbtn{margin-top:10px;display:flex;gap:10px;align-items:center;justify-content:center;width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);font-weight:600;font-size:14px}
+.gbtn:hover{border-color:var(--vio)}
+.gbtn.ok{color:var(--vio2)}
+</style>
+<nav id="side">
+  <div class="brand">
+    <div class="emb" id="emb"></div>
+    <div><b class="cin" id="clanName">Cursed Angels</b><small>RADIO</small></div>
+  </div>
+  <div class="nav">
+    <button data-go="home" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>Start</button>
+    <button data-go="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7 7 0 0 0-1.7-1L15 3h-4l-.4 2.7a7 7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7 7 0 0 0 1.7 1L11 21h4l.4-2.7a7 7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Einstellungen</button>
+  </div>
+  <div class="libh"><span>Meine Playlists</span><button id="addBtn" title="Playlist hinzufügen">+</button></div>
+  <div id="lib"></div>
+  <button class="gbtn" id="gBtn">Playlists aus YouTube laden</button>
+</nav>
+
+<style>
+#main{overflow-y:auto;position:relative}
+.note{margin:16px 28px 0;background:#2a1030;border:1px solid #6b2a7a;border-radius:12px;padding:12px 16px;font-size:14px;display:none}
+.view{padding:0 28px 40px}
+.hero{position:relative;margin:0 -28px;padding:46px 28px 30px;overflow:hidden;background:radial-gradient(900px 340px at 15% 0%,rgba(155,77,255,.35),transparent 70%),linear-gradient(180deg,#160c28,transparent)}
+.hero svg.bolt{position:absolute;right:4%;top:-10px;height:120%;opacity:.55;filter:drop-shadow(0 0 14px #9b4dff)}
+.hero h1{font-size:clamp(30px,3.6vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.hero p{color:var(--mute);margin:0;max-width:60ch}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:24px;position:relative}
+.tile{display:flex;align-items:center;gap:12px;background:rgba(30,22,48,.75);border-radius:10px;overflow:hidden;text-align:left;font-weight:700;padding-right:12px;transition:background .2s}
+.tile:hover{background:#2b1f46}
+.tile img,.tile .ph{width:62px;height:62px;object-fit:cover;flex:none;background:var(--deep)}
+.tile span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .pp{width:38px;height:38px;border-radius:50%;background:var(--vio);display:grid;place-items:center;opacity:0;box-shadow:var(--glow);transition:opacity .2s}
+.tile:hover .pp{opacity:1}
+h2.sec{font-size:22px;margin:34px 0 4px;display:flex;align-items:baseline;gap:12px}
+h2.sec small{font:600 13px Barlow,sans-serif;color:var(--mute)}
+h2.sec button{margin-left:auto;font:600 13px Barlow,sans-serif;color:var(--vio2)}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.row{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 12px}
+.card{flex:none;width:178px;scroll-snap-align:start;text-align:left;padding:10px;border-radius:14px;background:var(--card);transition:background .2s}
+.card:hover{background:var(--card2)}
+.card .im{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--deep);margin-bottom:10px}
+.card .im img{width:100%;height:100%;object-fit:cover}
+.card .pp{position:absolute;right:8px;bottom:8px;width:42px;height:42px;border-radius:50%;background:var(--vio);display:grid;place-items:center;box-shadow:var(--glow);opacity:0;transform:translateY(6px);transition:.2s}
+.card:hover .pp{opacity:1;transform:none}
+.card .t{font-weight:700;font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.card .a{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:20px;margin-top:10px}
+.skel{flex:none;width:178px;height:250px;border-radius:14px;background:linear-gradient(90deg,var(--card),#1d1630,var(--card));background-size:200% 100%;animation:sh 1.4s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+</style>
+<main id="main">
+  <div class="note" id="note"></div>
+  <div id="view" class="view"></div>
+</main>
+
+<style>
+#np{padding:20px;background:linear-gradient(180deg,#120b20,var(--side));border-left:1px solid var(--line);overflow-y:auto;padding:20px}
+#np h3{margin:0 0 12px;font-size:13px;color:var(--mute);font-weight:700;letter-spacing:1px}
+.vid{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line),var(--glow)}
+.vid iframe,#yt{position:absolute;inset:0;width:100%;height:100%}
+#npT{font-size:22px;font-weight:700;line-height:1.2;margin:16px 0 2px}
+#npA{color:var(--mute);margin:0}
+.mode{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;font-weight:700;padding:5px 12px;border-radius:99px;background:#1d1630;color:var(--mute)}
+.mode i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.mode.pl{color:var(--vio2)}.mode.rd{color:#7df0c8}
+.q{display:flex;gap:10px;align-items:center;padding:6px;border-radius:10px;width:100%;text-align:left}
+.q:hover{background:#1a1428}
+.q img{width:64px;height:36px;border-radius:6px;object-fit:cover;flex:none;background:#000}
+.q div{flex:1}.q b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.q small{color:var(--mute);font-size:12px}
+</style>
+<aside id="np">
+  <h3>LÄUFT GERADE</h3>
+  <div class="vid"><div id="yt"></div></div>
+  <div id="npT">Nichts läuft</div>
+  <p id="npA">Wähle eine Playlist oder einen Vorschlag</p>
+  <div class="mode" id="mode"><i></i><span id="modeT">Bereit</span></div>
+  <h3 style="margin-top:26px">ALS NÄCHSTES</h3>
+  <div id="queue"><p class="sub">Die Warteschlange erscheint, sobald Musik läuft.</p></div>
+</aside>
+
+<style>
+#bar{grid-column:2/4;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:16px;padding:0 22px;background:#0b0812;border-top:1px solid var(--line);position:relative}
+#bar::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--vio),transparent)}
+.bnow{display:flex;align-items:center;gap:12px}
+.bnow img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--deep)}
+.bnow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bnow small{color:var(--mute);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:4px}
+.btns{display:flex;align-items:center;gap:14px}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
+.ib:hover{color:var(--ink)}.ib.on{color:var(--vio2)}
+.ib svg{width:20px;height:20px}
+.big{width:48px;height:48px;background:var(--ink);color:#0b0812;box-shadow:var(--glow)}
+.big:hover{transform:scale(1.05);color:#0b0812}
+.prog{display:flex;align-items:center;gap:10px;width:100%;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:9px;background:linear-gradient(90deg,var(--vio) var(--p,0%),#2c2142 var(--p,0%));cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 8px var(--vio)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#fff}
+.bright{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.bright input{max-width:130px}
+.radioSw{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mute);padding:6px 12px;border-radius:99px;border:1px solid var(--line)}
+.radioSw.on{color:var(--vio2);border-color:var(--vio)}
+</style>
+<footer id="bar">
+  <div class="bnow"><img id="bImg" alt=""><div><b id="bT">–</b><small id="bA">&nbsp;</small></div></div>
+  <div class="ctl">
+    <div class="btns">
+      <button class="ib" id="bShuf" title="Shuffle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3l4 4-4 4V8h-2.6l-3 4 3 4H17v-3l4 4-4 4v-3h-3.6L10 15.5 6.6 20H3v-2h2.6l3.1-4L5.6 10H3V8h3.6L10 12.5 13.4 8 17 8z" transform="translate(0 -2)"/></svg></button>
+      <button class="ib" id="bPrev" title="Zurück (Strg+←)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button class="ib big" id="bPlay" title="Play/Pause (Leertaste)"><svg viewBox="0 0 24 24" fill="currentColor" id="playIco"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="ib" id="bNext" title="Weiter (Strg+→)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button class="ib" id="bRadio" title="Radio ab diesem Song"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></button>
+    </div>
+    <div class="prog"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="tDur">0:00</span></div>
+  </div>
+  <div class="bright">
+    <button class="radioSw" id="autoR" title="Nach dem Ende ähnliche Musik weiterspielen">⚡ Auto-Radio</button>
+    <svg viewBox="0 0 24 24" width="20" fill="#a495c2"><path d="M4 9v6h4l5 5V4L8 9zm12.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+    <input type="range" id="vol" min="0" max="100" value="80" aria-label="Lautstärke">
+  </div>
+</footer>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(5,3,10,.75);backdrop-filter:blur(6px);display:none;place-items:center;z-index:20}
+.dlg.open{display:grid}
+.box{width:min(480px,92vw);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px;box-shadow:var(--glow)}
+.box h2{margin:0 0 6px;font-size:22px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:14px 0 6px}
+.box input[type=text],.box input[type=url]{width:100%;background:#0c0915;border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--ink);font:inherit;font-size:16px}
+.acts{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.btn{padding:11px 20px;border-radius:99px;font-weight:700;min-height:44px}
+.btn.p{background:var(--vio);box-shadow:var(--glow)}.btn.p:hover{background:#ab66ff}
+.btn.g{border:1px solid var(--line)}.btn.g:hover{border-color:var(--vio)}
+</style>
+<div class="dlg" id="dlgAdd"><form class="box" id="fAdd">
+  <h2 class="cin">Playlist hinzufügen</h2>
+  <p class="sub">In YouTube Music: Playlist öffnen → Teilen → Link kopieren.</p>
+  <label class="f" for="aUrl">Link</label><input type="url" id="aUrl" required placeholder="https://music.youtube.com/playlist?list=…">
+  <label class="f" for="aName">Name</label><input type="text" id="aName" required placeholder="z. B. Deutschrap">
+  <div class="acts"><button type="button" class="btn g" data-close>Abbrechen</button><button class="btn p">Hinzufügen</button></div>
+</form></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const th=id=>`https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const PLAY='<path d="M8 5v14l11-7z"/>',PAUSE='<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+const EMBLEM=`<svg viewBox="-100 -70 200 140" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0b8ff"/><stop offset=".5" stop-color="#9b4dff"/><stop offset="1" stop-color="#3a1670"/></linearGradient></defs><g id="w" fill="url(#wg)"><path d="M10 14C26-24 62-52 98-50 82-40 76-32 72-24 86-26 94-22 98-18 82-10 74-4 68 4 78 4 86 8 90 12 72 18 54 24 36 32 28 36 18 30 10 14Z"/><path d="M40 0 72-30M44 12 84-8M42 22 80 10" stroke="#07050c" stroke-width="3" fill="none"/></g><use href="#w" transform="scale(-1 1)"/><ellipse cx="0" cy="-42" rx="26" ry="7" fill="none" stroke="#c98bff" stroke-width="4"/><path d="M0-26 12 6 0 34-12 6Z" fill="#c98bff"/><path d="M0-16 6 6 0 22-6 6Z" fill="#07050c"/></svg>`;
+
+let lists=S.get('car_lists',[]);
+let meta=S.get('car_meta',{});
+let sugg=S.get('car_sugg',{});
+let recent=S.get('car_recent',[]);
+let cfg=Object.assign({clientId:'',logo:'',clan:'Cursed Angels',auto:true,shuffle:false,vol:80},S.get('car_cfg',{}));
+const saveCfg=()=>S.set('car_cfg',cfg),saveLists=()=>S.set('car_lists',lists);
+let metaT;const saveMeta=()=>{clearTimeout(metaT);metaT=setTimeout(()=>S.set('car_meta',meta),800)};
+
+let player,ready=false,scout,scoutReady=false;
+let mode='idle',current=null,pool=[],usedSeeds=new Set(),played=new Set(),lastId=null,skips=0,endTimer=null,shufPending=false;
+let token=null,tokenExp=0,tokenClient=null;
+let view='home';
+
+function note(h){const n=$('note');n.innerHTML=h||'';n.style.display=h?'block':'none'}
+if(location.protocol==='file:')note('<b>Hinweis:</b> Direkt vom PC geöffnet (file://) blockiert YouTube die Wiedergabe meist (Fehler 153). Öffne die App über GitHub Pages – Anleitung steht im Chat.');
+
+/* ---------- Branding ---------- */
+function brand(){
+  $('emb').innerHTML=cfg.logo?`<img alt="Clan-Logo" src="${esc(cfg.logo)}">`:EMBLEM;
+  $('clanName').textContent=cfg.clan||'Cursed Angels';
+  document.title=(cfg.clan||'Cursed Angels')+' Radio';
+}
+
+/* ---------- Metadaten (Titel/Künstler) ---------- */
+const metaQ=new Set();let metaRun=0;
+function needMeta(ids){ids.forEach(id=>{if(id&&!meta[id])metaQ.add(id)});pumpMeta()}
+function paintMeta(id){
+  const m=meta[id];if(!m)return;
+  document.querySelectorAll(`[data-m="${CSS.escape(id)}"]`).forEach(el=>{
+    const t=el.querySelector('.t'),a=el.querySelector('.a');if(t)t.textContent=m.t;if(a)a.textContent=m.a;});
+  if(id===lastId)showNow(id);
+}
+const cleanA=a=>String(a||'').replace(/ - Topic$/,'');
+async function pumpMeta(){
+  if(!metaQ.size)return;
+  if(token&&Date.now()<tokenExp){
+    if(metaRun)return;metaRun=1;
+    while(metaQ.size){
+      const ids=[...metaQ].slice(0,50);ids.forEach(i=>metaQ.delete(i));
+      try{const r=await api('videos',{part:'snippet',id:ids.join(','),maxResults:50});
+        (r.items||[]).forEach(v=>{meta[v.id]={t:v.snippet.title,a:cleanA(v.snippet.channelTitle)};paintMeta(v.id)});}catch{}
+    }
+    metaRun=0;saveMeta();return;
+  }
+  while(metaRun<4&&metaQ.size){
+    const id=metaQ.values().next().value;metaQ.delete(id);metaRun++;
+    oembed(id).then(m=>{if(m){meta[id]=m;paintMeta(id);saveMeta()}}).finally(()=>{metaRun--;pumpMeta()});
+  }
+}
+async function oembed(id){
+  const u='https://www.youtube.com/watch?v='+id;
+  for(const src of['https://noembed.com/embed?url='+encodeURIComponent(u),'https://www.youtube.com/oembed?format=json&url='+encodeURIComponent(u)]){
+    try{const r=await fetch(src);if(!r.ok)continue;const j=await r.json();if(j.title)return{t:j.title,a:cleanA(j.author_name)}}catch{}
+  }
+  return null;
+}
+const T=id=>meta[id]?.t||'Lädt…',A=id=>meta[id]?.a||'';
+
+/* ---------- Scout: unsichtbarer Player liest Playlists & Mixe aus ---------- */
+const scoutQ=[];let scoutBusy=false;
+function scoutList(listId){return new Promise(res=>{scoutQ.push({listId,res});runScout()})}
+function runScout(){
+  if(!scoutReady||scoutBusy||!scoutQ.length)return;
+  scoutBusy=true;const job=scoutQ.shift();let done=false;
+  const fin=()=>{if(done)return;done=true;clearTimeout(to);scout._fin=null;let ids=[];try{ids=scout.getPlaylist()||[]}catch{}scoutBusy=false;job.res(ids.slice());setTimeout(runScout,250)};
+  const to=setTimeout(fin,9000);
+  scout._fin=()=>setTimeout(fin,350);
+  try{scout.cuePlaylist({list:job.listId,listType:'playlist'})}catch{fin()}
+}
+
+/* ---------- Playlists laden ---------- */
+function parseList(url){
+  const m=url.match(/[?&]list=([\w-]+)/)||url.match(/browse\/(VL[\w-]+)/)||url.match(/^([\w-]{12,})$/);
+  if(!m)return null;let id=m[1];if(id.startsWith('VL'))id=id.slice(2);return id;
+}
+async function ensureItems(l,force){
+  if(l.ids&&l.ids.length&&!force)return l.ids;
+  let ids=[];
+  if(token&&Date.now()<tokenExp&&l.src==='google'){
+    let pt='';
+    do{const r=await api('playlistItems',{part:'snippet,contentDetails',playlistId:l.id,maxResults:50,pageToken:pt});
+      (r.items||[]).forEach(it=>{const v=it.contentDetails.videoId;ids.push(v);
+        if(it.snippet.title&&it.snippet.title!=='Private video'&&it.snippet.title!=='Deleted video')meta[v]={t:it.snippet.title,a:cleanA(it.snippet.videoOwnerChannelTitle)}});
+      pt=r.nextPageToken||'';}while(pt&&ids.length<300);
+    saveMeta();
+  }else ids=await scoutList(l.id);
+  if(ids.length){l.ids=ids;l.count=ids.length;if(!l.cover)l.cover=th(ids[0]);saveLists()}
+  return ids;
+}
+
+/* ---------- Google (optional) ---------- */
+async function api(path,params){
+  const q=new URLSearchParams(Object.entries(params).filter(([,v])=>v!==''&&v!=null));
+  const r=await fetch('https://www.googleapis.com/youtube/v3/'+path+'?'+q,{headers:{Authorization:'Bearer '+token}});
+  if(!r.ok)throw new Error('API '+r.status);return r.json();
+}
+function loadGIS(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function connectGoogle(){
+  if(!cfg.clientId){go('settings');note('Für den automatischen Import brauchst du einmalig eine Google-Client-ID – trage sie unten ein (Anleitung im Chat).');return}
+  try{await loadGIS()}catch{note('Google-Anmeldung konnte nicht geladen werden.');return}
+  tokenClient=tokenClient||google.accounts.oauth2.initTokenClient({client_id:cfg.clientId,scope:'https://www.googleapis.com/auth/youtube.readonly',
+    callback:async r=>{if(r.error){note('Google-Anmeldung abgebrochen: '+esc(r.error));return}
+      token=r.access_token;tokenExp=Date.now()+(r.expires_in-60)*1000;$('gBtn').classList.add('ok');$('gBtn').textContent='✓ Mit YouTube verbunden – neu laden';await importGoogle()}});
+  tokenClient.requestAccessToken({prompt:token?'':'consent'});
+}
+async function importGoogle(){
+  note('Lade deine Playlists aus YouTube …');
+  try{
+    let pt='',n=0;
+    do{const r=await api('playlists',{part:'snippet,contentDetails',mine:'true',maxResults:50,pageToken:pt});
+      (r.items||[]).forEach(p=>{n++;
+        const cover=p.snippet.thumbnails?.medium?.url||p.snippet.thumbnails?.default?.url||'';
+        const ex=lists.find(l=>l.id===p.id);
+        if(ex){ex.name=p.snippet.title;ex.cover=cover||ex.cover;ex.count=p.contentDetails.itemCount;ex.src='google'}
+        else lists.push({id:p.id,name:p.snippet.title,cover,count:p.contentDetails.itemCount,src:'google',ids:[]});});
+      pt=r.nextPageToken||'';}while(pt);
+    saveLists();note(n?'':'In deinem Konto wurden keine Playlists gefunden.');render();buildSuggestions();
+  }catch(e){note('Import fehlgeschlagen ('+esc(e.message)+'). Prüfe die Client-ID und ob die YouTube Data API v3 aktiviert ist.')}
+}
+
+/* ---------- Vorschläge ---------- */
+const SUGG_TTL=6*3600e3;
+async function buildSuggestions(force){
+  const ls=lists.slice(0,8);
+  for(const l of ls){
+    const s=sugg[l.id];
+    if(!force&&s&&Date.now()-s.ts<SUGG_TTL&&s.ids.length)continue;
+    await refreshSugg(l);
+  }
+}
+async function refreshSugg(l){
+  const ids=await ensureItems(l);if(!ids.length)return;
+  const own=new Set(lists.flatMap(x=>x.ids||[]));
+  let out=[];
+  for(let tries=0;tries<2&&out.length<10;tries++){
+    const seed=ids[Math.floor(Math.random()*ids.length)];
+    const mix=await scoutList('RD'+seed);
+    mix.forEach(v=>{if(!own.has(v)&&!out.includes(v))out.push(v)});
+  }
+  sugg[l.id]={ids:out.slice(0,14),ts:Date.now()};S.set('car_sugg',sugg);
+  if(view==='home')renderHome();else if(view==='pl:'+l.id)renderPl(l);
+}
+
+/* ---------- Abspielen ---------- */
+function setMode(m,t){mode=m;$('mode').className='mode '+(m==='radio'?'rd':m==='playlist'?'pl':'');$('modeT').textContent=t}
+function playList(l,idx=0,shuf=false){
+  if(!ready)return;current=l;usedSeeds.clear();pool=l.ids||[];
+  shufPending=shuf||cfg.shuffle;
+  setMode('playlist','Playlist · '+l.name);
+  player.loadPlaylist({list:l.id,listType:'playlist',index:shufPending&&pool.length&&!idx?Math.floor(Math.random()*pool.length):idx});
+  renderLib();
+}
+function pickSeed(){
+  let c=pool.filter(v=>!usedSeeds.has(v));
+  if(!c.length){usedSeeds.clear();c=pool.slice()}
+  if((!c.length||Math.random()<.3)&&lastId)c=[lastId];
+  return c[Math.floor(Math.random()*c.length)];
+}
+function startRadio(seed,ctx){
+  if(!ready)return;if(ctx){current=ctx;pool=ctx.ids||[]}
+  seed=seed||pickSeed();if(!seed)return;usedSeeds.add(seed);skips=0;
+  setMode('radio','Radio · ähnlich wie '+(current?current.name:'dieser Song'));
+  player.loadPlaylist({list:'RD'+seed,listType:'playlist',index:0});
+}
+function onState(e){
+  const st=YT.PlayerState;clearTimeout(endTimer);
+  $('playIco').innerHTML=e.data===st.PLAYING?PAUSE:PLAY;
+  if(e.data===st.PLAYING){
+    if(shufPending){shufPending=false;try{player.setShuffle(true)}catch{}}
+    const d=player.getVideoData()||{},id=d.video_id;
+    if(mode==='playlist'){const pl=player.getPlaylist();if(pl&&pl.length){pool=pl;if(current&&!(current.ids||[]).length){current.ids=pl;current.count=pl.length;saveLists()}}}
+    if(id&&id!==lastId){
+      if(mode==='radio'&&played.has(id)&&skips<25){skips++;player.nextVideo();return}
+      skips=0;lastId=id;played.add(id);
+      if(d.title&&!meta[id])meta[id]={t:d.title,a:cleanA(d.author)},saveMeta();
+      recent=[id,...recent.filter(x=>x!==id)].slice(0,30);S.set('car_recent',recent);
+      showNow(id);if(view==='home')renderRecent();
+    }
+    renderQueue();
+  }
+  if(e.data===st.ENDED){endTimer=setTimeout(()=>{if(player.getPlayerState()===st.ENDED&&cfg.auto)startRadio()},1500)}
+}
+function onErr(e){
+  if(e.data===153){note('YouTube verweigert die Wiedergabe (Fehler 153). Öffne die App über https (GitHub Pages), nicht als Datei.');return}
+  const pl=player.getPlaylist()||[],i=player.getPlaylistIndex();
+  if(pl.length&&i<pl.length-1)setTimeout(()=>player.nextVideo(),400);else if(cfg.auto)startRadio();
+}
+function showNow(id){
+  $('npT').textContent=T(id);$('npA').textContent=A(id);
+  $('bT').textContent=T(id);$('bA').textContent=A(id);$('bImg').src=th(id);
+}
+function renderQueue(){
+  const pl=player.getPlaylist()||[],i=player.getPlaylistIndex();
+  const nx=pl.slice(i+1,i+9);
+  if(!nx.length){$('queue').innerHTML=`<p class="sub">${cfg.auto?'Danach geht es mit ähnlicher Musik weiter ⚡':'Ende der Liste.'}</p>`;return}
+  $('queue').innerHTML=nx.map((v,k)=>`<button class="q" data-at="${i+1+k}" data-m="${esc(v)}"><img alt="" loading="lazy" src="${th(v)}"><div><b class="t">${esc(T(v))}</b><small class="a">${esc(A(v))}</small></div></button>`).join('');
+  needMeta(nx);
+}
+$('queue').addEventListener('click',e=>{const q=e.target.closest('.q');if(q)player.playVideoAt(+q.dataset.at)});
+
+/* ---------- Ansichten ---------- */
+function go(v){view=v;document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));render();$('main').scrollTop=0}
+function render(){renderLib();
+  if(view==='home')renderHome();else if(view==='settings')renderSettings();
+  else{const l=lists.find(x=>'pl:'+x.id===view);l?renderPl(l):go('home')}}
+const cover=l=>l.cover?`<img alt="" loading="lazy" src="${esc(l.cover)}">`:'<div class="ph"></div>';
+const PP='<svg viewBox="0 0 24 24" width="20" fill="#fff"><path d="M8 5v14l11-7z"/></svg>';
+function renderLib(){
+  $('lib').innerHTML=lists.length?lists.map(l=>`<button class="li${view==='pl:'+l.id?' on':''}" data-pl="${esc(l.id)}">${cover(l)}<div><span>${esc(l.name)}</span><small>${l.count?l.count+' Songs':'Playlist'}${current&&current.id===l.id&&mode!=='idle'?' · ♪':''}</small></div></button>`).join('')
+  :'<p class="sub" style="padding:6px">Noch keine Playlists. Lade sie aus YouTube oder füge sie mit + hinzu.</p>';
+}
+function greet(){const h=new Date().getHours();return h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'}
+const card=(id,attrs)=>`<button class="card" ${attrs} data-m="${esc(id)}"><div class="im"><img alt="" loading="lazy" src="${th(id)}"><span class="pp">${PP}</span></div><div class="t">${esc(T(id))}</div><div class="a">${esc(A(id))}</div></button>`;
+function renderHome(){
+  const tiles=lists.slice(0,8).map(l=>`<button class="tile" data-play="${esc(l.id)}">${cover(l)}<span>${esc(l.name)}</span><i class="pp">${PP}</i></button>`).join('');
+  const rows=lists.slice(0,8).map(l=>{
+    const s=sugg[l.id];
+    const body=s&&s.ids.length?s.ids.map(v=>card(v,`data-sg="${esc(v)}" data-ctx="${esc(l.id)}"`)).join(''):'<div class="skel"></div>'.repeat(5);
+    return `<h2 class="sec cin">Weil du „${esc(l.name)}“ hörst<button data-re="${esc(l.id)}">Neu mischen</button></h2><div class="row">${body}</div>`}).join('');
+  $('view').innerHTML=`<div class="hero"><svg class="bolt" viewBox="0 0 120 300" aria-hidden="true"><path d="M70 0 30 130h34L20 300 100 110H62L96 0Z" fill="none" stroke="#c98bff" stroke-width="3"/><path d="M70 0 30 130h34L20 300 100 110H62L96 0Z" fill="rgba(155,77,255,.18)"/></svg>
+    <h1 class="cin">${greet()}, Angel</h1><p>Deine Playlists, und wenn sie zu Ende sind, läuft passende Musik weiter.</p>
+    ${lists.length?`<div class="tiles">${tiles}</div>`:`<div class="empty" style="position:relative">Noch keine Playlists. Klicke links auf <b>„Playlists aus YouTube laden“</b> oder auf <b>+</b>, um einen Playlist-Link einzufügen.</div>`}</div>
+    <div id="recentBox"></div>
+    ${lists.length?`<h2 class="sec cin" style="margin-top:38px">Für dich</h2><p class="sub">Passende Songs, die noch nicht in deinen Playlists sind. Ein Klick startet ein Radio ab diesem Song.</p>${rows}`:''}`;
+  renderRecent();
+  lists.slice(0,8).forEach(l=>needMeta(sugg[l.id]?.ids||[]));
+}
+function renderRecent(){
+  const b=$('recentBox');if(!b)return;
+  if(!recent.length){b.innerHTML='';return}
+  b.innerHTML=`<h2 class="sec cin">Zuletzt gehört</h2><div class="row">${recent.slice(0,14).map(v=>card(v,`data-sg="${esc(v)}"`)).join('')}</div>`;
+  needMeta(recent.slice(0,14));
+}
+function renderPl(l){
+  const ids=l.ids||[];
+  $('view').innerHTML=`<style>
+    .ph2{display:flex;gap:26px;align-items:flex-end;margin:0 -28px;padding:46px 28px 26px;background:radial-gradient(700px 300px at 20% 0%,rgba(155,77,255,.38),transparent 70%)}
+    .ph2 .cv{width:200px;height:200px;border-radius:14px;overflow:hidden;flex:none;box-shadow:0 20px 50px rgba(0,0,0,.6),var(--glow);background:var(--deep)}
+    .ph2 .cv img{width:100%;height:100%;object-fit:cover}
+    .ph2 h1{font-size:clamp(30px,4vw,52px);line-height:1.05;margin:4px 0 8px}
+    .acts2{display:flex;gap:12px;align-items:center;margin:22px 0 10px;flex-wrap:wrap}
+    .playL{width:58px;height:58px;border-radius:50%;background:var(--vio);display:grid;place-items:center;box-shadow:var(--glow)}
+    .playL:hover{transform:scale(1.05)}
+    .tr{display:grid;grid-template-columns:36px 60px minmax(0,1fr);gap:12px;align-items:center;width:100%;padding:6px 10px;border-radius:10px;text-align:left}
+    .tr:hover{background:#1a1428}.tr.on{color:var(--vio2)}
+    .tr .n{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+    .tr img{width:60px;height:34px;border-radius:5px;object-fit:cover}
+    .tr .t{font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr .a{color:var(--mute);font-size:13px}
+    @media(max-width:900px){.ph2{flex-direction:column;align-items:flex-start}}
+  </style>
+  <div class="ph2"><div class="cv">${l.cover?`<img alt="" src="${esc(l.cover)}">`:''}</div>
+    <div><small style="color:var(--mute);font-weight:700">PLAYLIST</small><h1 class="cin">${esc(l.name)}</h1><span class="sub">${ids.length||l.count||0} Songs · ${l.src==='google'?'aus deinem YouTube-Konto':'per Link hinzugefügt'}</span></div></div>
+  <div class="acts2">
+    <button class="playL" data-play="${esc(l.id)}" title="Abspielen">${PP.replace('width="20"','width="26"')}</button>
+    <button class="btn g" data-shuf="${esc(l.id)}">🔀 Zufällig</button>
+    <button class="btn g" data-rad="${esc(l.id)}">⚡ Radio zu dieser Playlist</button>
+    <button class="btn g" data-reload="${esc(l.id)}">Aktualisieren</button>
+    <button class="btn g" data-del="${esc(l.id)}" style="margin-left:auto">Entfernen</button>
+  </div>
+  <div id="tracks">${ids.length?ids.map((v,i)=>`<button class="tr${v===lastId?' on':''}" data-tr="${i}" data-m="${esc(v)}"><span class="n">${i+1}</span><img alt="" loading="lazy" src="${th(v)}"><div><span class="t">${esc(T(v))}</span><span class="a">${esc(A(v))}</span></div></button>`).join(''):'<div class="skel" style="width:100%;height:120px"></div>'}</div>
+  <h2 class="sec cin">Passt zu „${esc(l.name)}“<button data-re="${esc(l.id)}">Neu mischen</button></h2>
+  <div class="row">${(sugg[l.id]?.ids||[]).map(v=>card(v,`data-sg="${esc(v)}" data-ctx="${esc(l.id)}"`)).join('')||'<div class="skel"></div>'.repeat(4)}</div>`;
+  if(ids.length)needMeta(ids.slice(0,120));else ensureItems(l).then(x=>{if(x.length&&view==='pl:'+l.id)renderPl(l)});
+  needMeta(sugg[l.id]?.ids||[]);
+  if(!sugg[l.id])refreshSugg(l);
+}
+function renderSettings(){
+  $('view').innerHTML=`<style>.set{max-width:720px}.set section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin-top:18px}.set h3{margin:0 0 4px;font-size:18px}.set input[type=text]{width:100%;background:#0c0915;border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--ink);font:inherit;font-size:16px;margin-top:8px}.lp{display:flex;gap:16px;align-items:center;margin-top:12px}.lp .emb{width:84px;height:84px}</style>
+  <div class="set"><h1 class="cin" style="margin:36px 0 0;font-size:40px">Einstellungen</h1>
+  <section><h3 class="cin">Clan-Look</h3><p class="sub">Lade euer Cursed-Angels-Logo hoch (PNG mit transparentem Hintergrund sieht am besten aus).</p>
+    <div class="lp"><div class="emb" id="embPrev"></div><div><input type="file" id="logoIn" accept="image/*"><br><button class="btn g" id="logoRm" style="margin-top:10px">Standard-Emblem</button></div></div>
+    <label class="f" for="clanIn">Name in der Seitenleiste</label><input type="text" id="clanIn" value="${esc(cfg.clan)}"></section>
+  <section><h3 class="cin">YouTube-Konto verbinden</h3><p class="sub">Damit erscheinen alle deine Playlists automatisch. Dafür brauchst du einmalig eine OAuth-Client-ID aus der Google Cloud Console (Anleitung im Chat).</p>
+    <input type="text" id="cidIn" placeholder="…apps.googleusercontent.com" value="${esc(cfg.clientId)}">
+    <div class="acts" style="justify-content:flex-start"><button class="btn p" id="cidSave">Speichern & verbinden</button></div></section>
+  <section><h3 class="cin">Daten</h3><p class="sub">Setzt Playlists, Verlauf und Vorschläge in diesem Browser zurück.</p><div class="acts" style="justify-content:flex-start"><button class="btn g" id="wipe">Alles zurücksetzen</button></div></section></div>`;
+  $('embPrev').innerHTML=cfg.logo?`<img alt="" src="${esc(cfg.logo)}" style="width:100%;height:100%;object-fit:contain">`:EMBLEM;
+  $('logoIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,256/Math.max(img.width,img.height));c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);cfg.logo=c.toDataURL('image/png');saveCfg();brand();renderSettings();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(f)};
+  $('logoRm').onclick=()=>{cfg.logo='';saveCfg();brand();renderSettings()};
+  $('clanIn').oninput=e=>{cfg.clan=e.target.value;saveCfg();brand()};
+  $('cidSave').onclick=()=>{cfg.clientId=$('cidIn').value.trim();tokenClient=null;saveCfg();if(cfg.clientId){note('');connectGoogle()}};
+  let armed=false;$('wipe').onclick=e=>{if(!armed){armed=true;e.target.textContent='Wirklich? Nochmal klicken';return}
+    ['car_lists','car_meta','car_sugg','car_recent'].forEach(k=>{try{localStorage.removeItem(k)}catch{}});lists=[];meta={};sugg={};recent=[];go('home')};
+}
+
+/* ---------- Klicks ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  const L=id=>lists.find(l=>l.id===id);
+  if(d.go)go(d.go);
+  else if(d.pl)go('pl:'+d.pl);
+  else if(d.play){const l=L(d.play);if(l)playList(l)}
+  else if(d.shuf){const l=L(d.shuf);if(l)playList(l,0,true)}
+  else if(d.rad){const l=L(d.rad);if(l){current=l;pool=l.ids||[];startRadio()}}
+  else if(d.tr){const l=L(view.slice(3));if(l)playList(l,+d.tr)}
+  else if(d.sg)startRadio(d.sg,d.ctx?L(d.ctx):null);
+  else if(d.re){const l=L(d.re);if(l){sugg[l.id]=null;view==='home'?renderHome():renderPl(l);refreshSugg(l)}}
+  else if(d.reload){const l=L(d.reload);if(l){l.ids=[];renderPl(l);ensureItems(l,true).then(()=>view==='pl:'+l.id&&renderPl(l))}}
+  else if(d.del){const l=L(d.del);if(l){lists=lists.filter(x=>x!==l);delete sugg[l.id];saveLists();S.set('car_sugg',sugg);go('home')}}
+  else if('close' in d)t.closest('.dlg').classList.remove('open');
+});
+$('addBtn').onclick=()=>{$('dlgAdd').classList.add('open');$('aUrl').focus()};
+$('gBtn').onclick=()=>token?importGoogle():connectGoogle();
+$('fAdd').onsubmit=e=>{e.preventDefault();
+  const id=parseList($('aUrl').value.trim());
+  if(!id){$('aUrl').setCustomValidity('Kein Playlist-Link (list=…) gefunden');$('aUrl').reportValidity();return}
+  if(id==='LM'){$('aUrl').setCustomValidity('„Mag ich“ lässt sich nicht einbetten – kopiere die Songs in eine eigene Playlist');$('aUrl').reportValidity();return}
+  if(!lists.find(l=>l.id===id))lists.push({id,name:$('aName').value.trim(),src:'link',ids:[]});
+  saveLists();$('dlgAdd').classList.remove('open');e.target.reset();
+  const l=lists.find(x=>x.id===id);go('pl:'+id);refreshSugg(l);
+};
+$('aUrl').oninput=e=>e.target.setCustomValidity('');
+
+/* ---------- Player-Leiste ---------- */
+$('bPlay').onclick=()=>{if(!ready)return;player.getPlayerState()===1?player.pauseVideo():(mode==='idle'&&lists[0]?playList(lists[0]):player.playVideo())};
+$('bNext').onclick=()=>{if(!ready)return;const pl=player.getPlaylist()||[];player.getPlaylistIndex()>=pl.length-1?startRadio():player.nextVideo()};
+$('bPrev').onclick=()=>{if(!ready)return;player.getCurrentTime()>4?player.seekTo(0,true):player.previousVideo()};
+$('bRadio').onclick=()=>ready&&lastId&&startRadio(lastId);
+$('bShuf').onclick=()=>{cfg.shuffle=!cfg.shuffle;saveCfg();$('bShuf').classList.toggle('on',cfg.shuffle);if(ready&&mode==='playlist')try{player.setShuffle(cfg.shuffle)}catch{}};
+$('autoR').onclick=()=>{cfg.auto=!cfg.auto;saveCfg();$('autoR').classList.toggle('on',cfg.auto)};
+const paintR=r=>r.style.setProperty('--p',(r.value/r.max*100)+'%');
+$('vol').value=cfg.vol;paintR($('vol'));
+$('vol').oninput=e=>{cfg.vol=+e.target.value;paintR(e.target);saveCfg();ready&&player.setVolume(cfg.vol)};
+let seeking=false;
+$('seek').oninput=e=>{seeking=true;paintR(e.target)};
+$('seek').onchange=e=>{seeking=false;if(ready){const d=player.getDuration();if(d)player.seekTo(d*e.target.value/1000,true)}};
+setInterval(()=>{if(!ready||seeking)return;try{const c=player.getCurrentTime(),d=player.getDuration();$('tCur').textContent=fmt(c);$('tDur').textContent=fmt(d);$('seek').value=d?c/d*1000:0;paintR($('seek'))}catch{}},500);
+document.addEventListener('keydown',e=>{
+  if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();$('bPlay').click()}
+  if(e.ctrlKey&&e.code==='ArrowRight')$('bNext').click();
+  if(e.ctrlKey&&e.code==='ArrowLeft')$('bPrev').click();
+  if(e.code==='Escape')document.querySelectorAll('.dlg.open').forEach(d=>d.classList.remove('open'));
+});
+
+/* ---------- Start ---------- */
+brand();$('bShuf').classList.toggle('on',cfg.shuffle);$('autoR').classList.toggle('on',cfg.auto);
+render();
+const sc=document.createElement('div');sc.id='scout';sc.style.cssText='position:fixed;left:-400px;top:0;width:200px;height:200px;opacity:0;pointer-events:none';document.body.appendChild(sc);
+window.onYouTubeIframeAPIReady=()=>{
+  const vars={autoplay:1,rel:0,playsinline:1};
+  if(location.protocol.startsWith('http'))vars.origin=location.origin;
+  player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:vars,events:{onReady:()=>{ready=true;player.setVolume(cfg.vol)},onStateChange:onState,onError:onErr}});
+  scout=new YT.Player('scout',{width:200,height:200,playerVars:Object.assign({},vars,{autoplay:0,mute:1}),events:{
+    onReady:()=>{scoutReady=true;try{scout.mute()}catch{};runScout();buildSuggestions()},
+    onStateChange:e=>{if(e.data===5&&scout._fin)scout._fin();if(e.data===1)try{scout.pauseVideo()}catch{}},
+    onError:()=>{scout._fin&&scout._fin()}}});
+};
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+}
+</script>
+</body>
+</html>
